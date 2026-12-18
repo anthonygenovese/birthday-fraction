@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Birthday Fraction</title>
+<style>
+  body { font-family: system-ui, sans-serif; background: #0d0d0d; color: #e8e8e8; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; margin: 0; }
+  h1 { font-size: 1.4rem; letter-spacing: 2px; }
+  .box { background: #1a1a1a; border: 1px solid #333; border-radius: 12px; padding: 2rem; text-align: center; max-width: 420px; width: 90%; }
+  input { background: #111; border: 1px solid #444; color: #fff; padding: 0.8rem; border-radius: 8px; font-size: 1.1rem; width: 100%; box-sizing: border-box; margin: 0.4rem 0; }
+  button { background: #2a6df4; color: #fff; border: none; padding: 0.8rem 1.6rem; border-radius: 8px; font-size: 1rem; cursor: pointer; margin-top: 0.8rem; }
+  button:hover { background: #1e54c7; }
+  .result { margin-top: 1.2rem; font-size: 1.6rem; font-weight: bold; color: #7fd4ff; }
+  .frac { font-size: 1.1rem; color: #aaa; }
+  .note { font-size: 0.85rem; color: #777; margin-top: 1.5rem; max-width: 420px; text-align: center; line-height: 1.5; }
+  a { color: #7fd4ff; }
+</style>
+</head>
+<body>
+<h1>BIRTHDAY FRACTION</h1>
+<div class="box">
+  <input id="m" type="number" placeholder="Month (1-12)" min="1" max="12">
+  <input id="d" type="number" placeholder="Day (1-31)" min="1" max="31">
+  <input id="y" type="number" placeholder="Year (e.g. 1986)" min="1900" max="1999">
+  <button onclick="run()">RUN</button>
+  <div class="result" id="out"></div>
+  <div class="frac" id="frac"></div>
+</div>
+<p class="note">Everything runs in your browser. Nothing is stored, sent, or logged. Open source — fork it on <a href="https://github.com/anthonygenovese/birthday-fraction" target="_blank">GitHub</a>. Want a dedicated environment? Reach out through the repo's issues.</p>
+<script>
+function digitSum(n) {
+  return String(n).split('').reduce((a, b) => a + parseInt(b), 0);
+}
+function run() {
+  const m = parseInt(document.getElementById('m').value);
+  const d = parseInt(document.getElementById('d').value);
+  const y = parseInt(document.getElementById('y').value);
+  if (!m || !d || !y || y > 1999) {
+    document.getElementById('out').textContent = 'Enter a valid pre-2000 date.';
+    document.getElementById('frac').textContent = '';
+    return;
+  }
+  const top = digitSum(m) + digitSum(d);
+  const bottom = digitSum(y);
+  const dec = top / bottom;
+  document.getElementById('out').textContent = top + ' / ' + bottom;
+  document.getElementById('frac').textContent = dec.toFixed(6) + ' repeating';
+}
+document.addEventListener('keydown', e => { if (e.key === 'Enter') run(); });
+</script>
+</body>
+</html>

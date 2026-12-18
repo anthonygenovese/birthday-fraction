@@ -2,52 +2,84 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Birthday Fraction</title>
 <style>
-  body { font-family: system-ui, sans-serif; background: #0d0d0d; color: #e8e8e8; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; margin: 0; }
-  h1 { font-size: 1.4rem; letter-spacing: 2px; }
-  .box { background: #1a1a1a; border: 1px solid #333; border-radius: 12px; padding: 2rem; text-align: center; max-width: 420px; width: 90%; }
-  input { background: #111; border: 1px solid #444; color: #fff; padding: 0.8rem; border-radius: 8px; font-size: 1.1rem; width: 100%; box-sizing: border-box; margin: 0.4rem 0; }
-  button { background: #2a6df4; color: #fff; border: none; padding: 0.8rem 1.6rem; border-radius: 8px; font-size: 1rem; cursor: pointer; margin-top: 0.8rem; }
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1rem; padding: 1.25rem; font: 16px/1.45 system-ui, sans-serif; background: #0d0d0d; color: #e8e8e8; }
+  h1 { margin: 0; font-size: 1.25rem; letter-spacing: .16em; font-weight: 600; }
+  form { width: min(420px, 100%); }
+  .note, footer { width: min(40rem, 100%); }
+  form { background: #1a1a1a; border: 1px solid #333; border-radius: 12px; padding: 1.2rem; display: grid; gap: .65rem; }
+  label { display: grid; gap: .3rem; font-size: .78rem; color: #9a9a9a; }
+  input { width: 100%; background: #111; color: #fff; border: 1px solid #444; border-radius: 8px; padding: .75rem; font: inherit; }
+  input:focus { outline: 2px solid #2a6df4; border-color: transparent; }
+  button { background: #2a6df4; color: #fff; border: 0; border-radius: 8px; padding: .85rem; font: inherit; cursor: pointer; }
   button:hover { background: #1e54c7; }
-  .result { margin-top: 1.2rem; font-size: 1.6rem; font-weight: bold; color: #7fd4ff; }
-  .frac { font-size: 1.1rem; color: #aaa; }
-  .note { font-size: 0.85rem; color: #777; margin-top: 1.5rem; max-width: 420px; text-align: center; line-height: 1.5; }
-  a { color: #7fd4ff; }
+  #out { min-height: 3.4rem; text-align: center; }
+  #frac { display: block; font-size: 1.75rem; font-weight: 700; color: #7fd4ff; }
+  #dec { display: block; margin-top: .2rem; color: #ddd; }
+  #out.msg #frac { font-size: 1.02rem; font-weight: 500; color: #e8e8e8; text-wrap: balance; }
+  .note, footer { margin: 0; text-align: center; color: #888; font-size: .82rem; }
+  footer { display: grid; gap: .35rem; }
+  a { color: #7fd4ff; white-space: nowrap; }
 </style>
 </head>
 <body>
 <h1>BIRTHDAY FRACTION</h1>
-<div class="box">
-  <input id="m" type="number" placeholder="Month (1-12)" min="1" max="12">
-  <input id="d" type="number" placeholder="Day (1-31)" min="1" max="31">
-  <input id="y" type="number" placeholder="Year (e.g. 1986)" min="1900" max="1999">
-  <button onclick="run()">RUN</button>
-  <div class="result" id="out"></div>
-  <div class="frac" id="frac"></div>
-</div>
-<p class="note">Everything runs in your browser. Nothing is stored, sent, or logged. Open source — fork it on <a href="https://github.com/anthonygenovese/birthday-fraction" target="_blank">GitHub</a>. Want a dedicated environment? Reach out through the repo's issues.</p>
+<form id="f" autocomplete="off">
+  <label>Month<input id="m" inputmode="numeric" autocomplete="off" placeholder="1–12"></label>
+  <label>Day<input id="d" inputmode="numeric" autocomplete="off" placeholder="1–31"></label>
+  <label>Year<input id="y" inputmode="numeric" autocomplete="off" placeholder="e.g. 1986"></label>
+  <button type="submit">Run</button>
+  <div id="out" aria-live="polite"><span id="frac"></span><span id="dec"></span></div>
+</form>
+<p class="note">Dates from 2000 onward start fresh under this rule.</p>
+<footer>
+  <div>Open source. Nothing is stored. Your dates never leave your browser.</div>
+  <div>For dedicated environments or questions, reach out via <a href="https://github.com/anthonygenovese/birthday-fraction/issues">GitHub Issues</a> on this repo.</div>
+</footer>
 <script>
-function digitSum(n) {
-  return String(n).split('').reduce((a, b) => a + parseInt(b), 0);
-}
-function run() {
-  const m = parseInt(document.getElementById('m').value);
-  const d = parseInt(document.getElementById('d').value);
-  const y = parseInt(document.getElementById('y').value);
-  if (!m || !d || !y || y > 1999) {
-    document.getElementById('out').textContent = 'Enter a valid pre-2000 date.';
-    document.getElementById('frac').textContent = '';
-    return;
+const el = id => document.getElementById(id);
+const dim = [0, 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+const digits = n => [...String(n)].reduce((a, c) => a + +c, 0);
+const gcd = (a, b) => { while (b) [a, b] = [b, a % b]; return a; };
+function decimal(top, bottom) {
+  const g = gcd(top, bottom);
+  let den = bottom / g, twos = 0, fives = 0;
+  while (den % 2 === 0) { den /= 2; twos++; }
+  while (den % 5 === 0) { den /= 5; fives++; }
+  if (den === 1) {
+    const places = Math.max(twos, fives);
+    let num = top / g;
+    for (let i = twos; i < places; i++) num *= 2;
+    for (let i = fives; i < places; i++) num *= 5;
+    if (!places) return String(num);
+    const s = String(num).padStart(places + 1, "0");
+    const frac = s.slice(-places).replace(/0+$/, "");
+    return (s.slice(0, -places) || "0") + (frac ? "." + frac : "");
   }
-  const top = digitSum(m) + digitSum(d);
-  const bottom = digitSum(y);
-  const dec = top / bottom;
-  document.getElementById('out').textContent = top + ' / ' + bottom;
-  document.getElementById('frac').textContent = dec.toFixed(6) + ' repeating';
+  return (top / bottom).toFixed(6).replace(/0+$/, "").replace(/\.$/, "");
 }
-document.addEventListener('keydown', e => { if (e.key === 'Enter') run(); });
+function show(frac, dec, msg) {
+  el("out").className = msg ? "msg" : "";
+  el("frac").textContent = frac;
+  el("dec").textContent = dec || "";
+}
+el("f").addEventListener("submit", e => {
+  e.preventDefault();
+  const ms = el("m").value.trim(), ds = el("d").value.trim(), ys = el("y").value.trim();
+  const m = +ms, d = +ds, y = +ys;
+  const ints = /^\d+$/.test(ms) && /^\d+$/.test(ds) && /^\d+$/.test(ys);
+  const canon = ys.replace(/^0+/, "") || "0";
+  const ok = ints && m >= 1 && m <= 12 && d >= 1 && d <= 31 && y >= 1 && Number.isSafeInteger(y) && canon === String(y);
+  const leap = y % 4 === 0 && (y % 100 !== 0 || y % 400 === 0);
+  if (!ok || d > (m === 2 && leap ? 29 : dim[m])) return show("Enter a valid date.", "", true);
+  if (y >= 2000) return show("Fresh start. This rule applies only to dates before 2000.", "", true);
+  const top = digits(m) + digits(d), bottom = digits(y);
+  show(top + "/" + bottom, decimal(top, bottom), false);
+});
 </script>
 </body>
 </html>
